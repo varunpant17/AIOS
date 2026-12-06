@@ -20,11 +20,22 @@ from app.llm.types import LLMCapability, LLMRequest, LLMResponse, MessageRole
 class GeminiProvider(LLMProvider):
     """Translate AIOS contracts to and from the Google GenAI API."""
 
-    def __init__(self, api_key: str | None = None, client: Any | None = None) -> None:
+    def __init__(
+        self,
+        api_key: str | None = None,
+        client: Any | None = None,
+        *,
+        timeout_seconds: float | None = None,
+    ) -> None:
         if client is None:
             if not api_key:
                 raise LLMConfigurationError("GEMINI_API_KEY is required for Gemini.")
-            client = genai.Client(api_key=api_key)
+            http_options = (
+                types.HttpOptions(timeout=int(timeout_seconds * 1000))
+                if timeout_seconds is not None
+                else None
+            )
+            client = genai.Client(api_key=api_key, http_options=http_options)
         self._client = client
 
     @property
@@ -78,8 +89,10 @@ class GeminiProvider(LLMProvider):
             raise LLMTimeoutError("Gemini request timed out.") from exc
         except Exception as exc:
             # Network/transport errors from the SDK are not all APIError subclasses.
-            if isinstance(exc, (ConnectionError,)) or "timeout" in type(exc).__name__.lower():
-                raise LLMProviderUnavailableError("Gemini is unavailable.") from exc
+            if "timeout" in type(exc).__name__.lower():
+                raise LLMTimeoutError("Gemini request timed out on the client side.") from exc
+            if isinstance(exc, ConnectionError) or "connect" in type(exc).__name__.lower():
+                raise LLMProviderUnavailableError("Gemini is unreachable.") from exc
             raise LLMProviderResponseError("Gemini request failed.") from exc
 
         try:

@@ -147,6 +147,24 @@ class LLMFoundationTests(unittest.TestCase):
                 with self.assertRaises(expected):
                     GeminiProvider(client=client).generate(self.request)
 
+    def test_timeout_is_passed_to_the_sdk_client(self):
+        from unittest.mock import patch
+
+        with patch("app.llm.providers.gemini_provider.genai.Client") as client_cls:
+            GeminiProvider(api_key="k", timeout_seconds=12)
+        http_options = client_cls.call_args.kwargs["http_options"]
+        self.assertEqual(http_options.timeout, 12_000)
+
+    def test_client_side_timeout_becomes_retryable_timeout_error(self):
+        import httpx
+
+        from app.llm.exceptions import LLMTimeoutError
+
+        client = Mock()
+        client.models.generate_content.side_effect = httpx.ReadTimeout("slow")
+        with self.assertRaises(LLMTimeoutError):
+            GeminiProvider(client=client).generate(self.request)
+
     def test_overload_and_retired_model_errors_are_descriptive_and_safe(self):
         from google.genai.errors import APIError
 

@@ -220,6 +220,57 @@ class ManagerModelFallbackTests(unittest.TestCase):
             manager.generate(_request("a"))
 
 
+class ManagerModelCooldownTests(unittest.TestCase):
+    def test_failed_model_is_skipped_on_later_calls(self):
+        provider = _ModelScriptedProvider({"busy": LLMRateLimitError("overloaded")})
+        manager = LLMManager(
+            provider=provider,
+            retry_policy=FAST_RETRY,
+            fallback_models=("spare",),
+            model_cooldown_seconds=60,
+        )
+        manager.generate(_request("busy"))
+        provider.models.clear()
+        response = manager.generate(_request("busy"))
+        self.assertEqual(response.model, "spare")
+        self.assertEqual(provider.models, ["spare"])  # no time wasted on "busy"
+
+    def test_cooldown_disabled_by_default(self):
+        provider = _ModelScriptedProvider({"busy": LLMRateLimitError("overloaded")})
+        manager = LLMManager(
+            provider=provider, retry_policy=FAST_RETRY, fallback_models=("spare",)
+        )
+        manager.generate(_request("busy"))
+        provider.models.clear()
+        manager.generate(_request("busy"))
+        self.assertEqual(provider.models[0], "busy")
+
+    def test_cooling_model_is_still_a_last_resort(self):
+        provider = _ModelScriptedProvider({"spare": LLMModelNotFoundError("gone")})
+        manager = LLMManager(
+            provider=provider,
+            retry_policy=FAST_RETRY,
+            fallback_models=("spare",),
+            model_cooldown_seconds=60,
+        )
+        manager._start_cooldown("main")
+        response = manager.generate(_request("main"))
+        self.assertEqual(response.model, "main")
+        self.assertEqual(provider.models, ["spare", "main"])
+
+    def test_timeout_fails_over_without_same_model_retries(self):
+        provider = _ModelScriptedProvider({"slow": LLMTimeoutError("t")})
+        manager = LLMManager(
+            provider=provider, retry_policy=FAST_RETRY, fallback_models=("spare",)
+        )
+        manager.generate(_request("slow"))
+        self.assertEqual(provider.models, ["slow", "spare"])
+
+    def test_negative_cooldown_rejected(self):
+        with self.assertRaises(Exception):
+            LLMManager(provider=_ScriptedProvider("p", []), model_cooldown_seconds=-1)
+
+
 class UsageTrackingTests(unittest.TestCase):
     def test_records_tokens_and_computes_cost(self):
         tracker = UsageTracker(

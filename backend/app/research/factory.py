@@ -61,6 +61,7 @@ def build_research_service(
     manager = llm_manager or LLMManager(
         observability=observability,
         fallback_models=tuple(settings.FALLBACK_LLM_MODELS),
+        model_cooldown_seconds=settings.LLM_MODEL_COOLDOWN_SECONDS,
     )
     runtime = AgentRuntime(observability=observability)
     planner = SimplePlanner(observability=observability)

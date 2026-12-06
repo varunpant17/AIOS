@@ -24,8 +24,14 @@ class Settings(BaseSettings):
     # Tried in order when the requested model is overloaded, rate limited,
     # timing out, or retired. Duplicates of the requested model are skipped.
     FALLBACK_LLM_MODELS: list[str] = Field(
-        default_factory=lambda: ["gemini-flash-latest"]
+        default_factory=lambda: ["gemini-flash-latest", "gemini-flash-lite-latest"]
     )
+    # Upper bound for a single LLM HTTP request. Without it an overloaded
+    # provider can hold a research step open indefinitely.
+    LLM_TIMEOUT_SECONDS: float = Field(default=30, gt=0, le=600)
+    # After a model fails with an overload/timeout it is skipped for this long
+    # (0 disables), so later calls go straight to a model that is working.
+    LLM_MODEL_COOLDOWN_SECONDS: float = Field(default=120, ge=0)
     DEFAULT_LLM_PROVIDER: str = "google"
 
     model_config = SettingsConfigDict(

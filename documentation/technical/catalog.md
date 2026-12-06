@@ -255,7 +255,9 @@ Loaded by `Settings` in [`app/core/config.py`](../../backend/app/core/config.py)
 | TRUSTED_HOSTS | list[str] = [] | required & explicit in prod |
 | GEMINI_API_KEY | str? (secret) | provider auth |
 | DEFAULT_LLM_MODEL | str = gemini-flash-latest | default model |
-| FALLBACK_LLM_MODELS | list[str] = ["gemini-flash-latest"] | models tried in order when the default is overloaded, rate limited, or retired |
+| FALLBACK_LLM_MODELS | list[str] = ["gemini-flash-latest", "gemini-flash-lite-latest"] | models tried in order when the default is overloaded, rate limited, timing out, or retired |
+| LLM_TIMEOUT_SECONDS | float = 30 | per-request LLM timeout |
+| LLM_MODEL_COOLDOWN_SECONDS | float = 120 | how long an overloaded model is skipped (0 disables) |
 | DEFAULT_LLM_PROVIDER | str = google | default provider |
 
 Production guards (validator): DEBUG off, explicit CORS/TRUSTED_HOSTS, strong SECRET_KEY.

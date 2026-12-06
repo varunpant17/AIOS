@@ -8,6 +8,9 @@ def create_provider_registry(config: Settings = settings) -> ProviderRegistry:
     registry = ProviderRegistry()
     registry.register_factory(
         "google",
-        lambda: GeminiProvider(api_key=config.GEMINI_API_KEY),
+        lambda: GeminiProvider(
+            api_key=config.GEMINI_API_KEY,
+            timeout_seconds=config.LLM_TIMEOUT_SECONDS,
+        ),
     )
     return registry

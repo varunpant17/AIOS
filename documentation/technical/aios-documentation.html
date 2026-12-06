@@ -543,7 +543,9 @@ sequenceDiagram
         <tr><td>TRUSTED_HOSTS</td><td>[]</td><td>explicit &amp; required in prod</td></tr>
         <tr><td>GEMINI_API_KEY</td><td>none</td><td>provider auth (secret)</td></tr>
         <tr><td>DEFAULT_LLM_MODEL</td><td>gemini-flash-latest</td><td>default model</td></tr>
-        <tr><td>FALLBACK_LLM_MODELS</td><td>["gemini-flash-latest"]</td><td>models tried in order when the default is overloaded, rate limited, or retired</td></tr>
+        <tr><td>FALLBACK_LLM_MODELS</td><td>["gemini-flash-latest", "gemini-flash-lite-latest"]</td><td>models tried in order when the default is overloaded, rate limited, timing out, or retired</td></tr>
+        <tr><td>LLM_TIMEOUT_SECONDS</td><td>30</td><td>per-request LLM timeout</td></tr>
+        <tr><td>LLM_MODEL_COOLDOWN_SECONDS</td><td>120</td><td>how long an overloaded model is skipped (0 disables)</td></tr>
         <tr><td>DEFAULT_LLM_PROVIDER</td><td>google</td><td>default provider</td></tr>
       </table>
     </section>

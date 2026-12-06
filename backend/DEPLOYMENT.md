@@ -11,7 +11,7 @@ uv sync
 uv run uvicorn app.main:app --reload
 ```
 
-Required settings are `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DATABASE_URL`, `SECRET_KEY`, and `ACCESS_TOKEN_EXPIRE_MINUTES`. Optional settings are `ENVIRONMENT` (`development`, `test`, `production`), `DEBUG`, `CORS_ORIGINS` (JSON list), `TRUSTED_HOSTS` (JSON list), `GEMINI_API_KEY`, `DEFAULT_LLM_PROVIDER`, `DEFAULT_LLM_MODEL`, and `FALLBACK_LLM_MODELS` (JSON list of models tried in order when the default is overloaded, rate limited, or retired). Never commit `.env` or log settings objects. Production secrets should come from protected runtime environment injection or a secret manager. Database URL and API key fields are omitted from the settings representation.
+Required settings are `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DATABASE_URL`, `SECRET_KEY`, and `ACCESS_TOKEN_EXPIRE_MINUTES`. Optional settings are `ENVIRONMENT` (`development`, `test`, `production`), `DEBUG`, `CORS_ORIGINS` (JSON list), `TRUSTED_HOSTS` (JSON list), `GEMINI_API_KEY`, `DEFAULT_LLM_PROVIDER`, `DEFAULT_LLM_MODEL`, and `FALLBACK_LLM_MODELS` (JSON list of models tried in order when the default is overloaded, rate limited, timing out, or retired; default `["gemini-flash-latest", "gemini-flash-lite-latest"]`), `LLM_TIMEOUT_SECONDS` (per-request LLM timeout, default 30), and `LLM_MODEL_COOLDOWN_SECONDS` (how long an overloaded model is skipped, default 120; 0 disables). Never commit `.env` or log settings objects. Production secrets should come from protected runtime environment injection or a secret manager. Database URL and API key fields are omitted from the settings representation.
 
 ## Production configuration and security
 
