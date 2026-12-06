@@ -1,20 +1,25 @@
 import logging
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.config import Settings, settings
 from app.core.database import check_database, dispose_database, initialize_database
 from app.routers.api import api_router
+from app.routers.v1.research import shutdown_research_service
 from app.schemas.health import ApplicationHealthResponse
 
 logger = logging.getLogger(__name__)
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 def create_app(
@@ -44,6 +49,11 @@ def create_app(
             application.state.lifecycle["shutting_down"] = True
             application.state.lifecycle["initialized"] = False
             logger.info("Application shutdown started.")
+            try:
+                shutdown_research_service()
+            except Exception as exc:
+                logger.error("Research service shutdown failed (exception_type=%s).",
+                             type(exc).__name__)
             try:
                 cleanup_resources()
             except Exception as exc:
@@ -76,6 +86,29 @@ def create_app(
     if config.TRUSTED_HOSTS:
         application.add_middleware(TrustedHostMiddleware, allowed_hosts=config.TRUSTED_HOSTS)
 
+    @application.middleware("http")
+    async def security_headers(request: Request, call_next: Callable[[Request], Any]):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        if production:
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=63072000; includeSubDomains; preload",
+            )
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                # Allow the first-party UI assets while still blocking
+                # third-party script/style, framing, and base-URI hijacking.
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
+                "form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+            )
+        return response
+
     @application.exception_handler(RequestValidationError)
     async def request_validation_error(request: Request, exc: RequestValidationError):
         # Omit pydantic's input/context values, which may contain submitted secrets.
@@ -91,9 +124,13 @@ def create_app(
         logger.error("Unhandled request failure (exception_type=%s).", type(exc).__name__)
         return JSONResponse(status_code=500, content={"detail": "Internal server error."})
 
-    @application.get("/", include_in_schema=not production)
+    @application.get("/", include_in_schema=False)
     async def root():
-        return {"message": "AI Enterprise Operating System API"}
+        """Serve the Research Assistant UI, falling back to an API banner."""
+        index = STATIC_DIR / "index.html"
+        if index.is_file():
+            return FileResponse(index)
+        return JSONResponse({"message": "AI Enterprise Operating System API"})
 
     health_router = APIRouter(prefix="/health", tags=["Health"])
 
@@ -130,6 +167,10 @@ def create_app(
 
     application.include_router(health_router)
     application.include_router(api_router)
+    if STATIC_DIR.is_dir():
+        application.mount(
+            "/static", StaticFiles(directory=STATIC_DIR), name="static"
+        )
     return application
 
 

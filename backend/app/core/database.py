@@ -31,6 +31,15 @@ def get_db():
         db.close()
 
 
+def get_session_factory() -> sessionmaker[Session]:
+    """Return the lifecycle-owned session factory for non-request code paths."""
+    with _lock:
+        factory = _session_factory
+    if factory is None:
+        raise RuntimeError("Database resources are not initialized; application lifespan is not active.")
+    return factory
+
+
 def initialize_database(database_url: str | None = None) -> Engine:
     """Create the shared SQLAlchemy engine and verify connectivity at startup."""
     global _engine, _session_factory, _database_url

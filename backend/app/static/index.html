@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIOS — Research Assistant</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ============ AUTH ============ -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-card">
+      <div class="brand">
+        <span class="brand-mark">AI</span>
+        <div>
+          <h1>AIOS</h1>
+          <p class="muted">AI Enterprise Operating System</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-auth-tab="login" role="tab" aria-selected="true">Sign in</button>
+        <button class="tab" data-auth-tab="register" role="tab" aria-selected="false">Create account</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" autocomplete="username" required placeholder="you@example.com">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••">
+        <button class="btn primary" type="submit">Sign in</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label for="reg-name">Full name</label>
+        <input id="reg-name" type="text" required placeholder="Ada Lovelace">
+        <label for="reg-email">Email</label>
+        <input id="reg-email" type="email" autocomplete="username" required placeholder="you@example.com">
+        <label for="reg-password">Password</label>
+        <input id="reg-password" type="password" autocomplete="new-password" required
+               minlength="8" placeholder="At least 8 characters">
+        <button class="btn primary" type="submit">Create account</button>
+      </form>
+      <p id="auth-error" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand small">
+        <span class="brand-mark">AI</span>
+        <strong>Research Assistant</strong>
+      </div>
+      <div class="topbar-right">
+        <span id="user-badge" class="badge"></span>
+        <button id="logout-btn" class="btn ghost" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Sidebar: new research + history -->
+      <aside class="sidebar">
+        <button id="new-research-btn" class="btn primary block" type="button">+ New research</button>
+        <h3 class="sidebar-title">Sessions</h3>
+        <ul id="session-list" class="session-list"></ul>
+      </aside>
+
+      <!-- Main panel -->
+      <div class="content">
+        <!-- Compose -->
+        <div id="compose-panel" class="panel">
+          <h2>What should I research?</h2>
+          <p class="muted">
+            The assistant plans the work, then a coordinator, researcher, analyst,
+            reviewer and synthesiser collaborate to produce a cited report.
+          </p>
+
+          <label for="query">Research question</label>
+          <textarea id="query" rows="3"
+            placeholder="e.g. Compare vector databases for production RAG systems"></textarea>
+
+          <div class="grid-3">
+            <div>
+              <label for="mode">Depth</label>
+              <select id="mode">
+                <option value="quick">Quick — fast, shallow</option>
+                <option value="deep">Deep — thorough, retries</option>
+                <option value="academic">Academic — primary sources</option>
+                <option value="technical">Technical — docs &amp; specs</option>
+                <option value="competitive">Competitive — compare</option>
+                <option value="internal">Internal — supplied docs only</option>
+              </select>
+            </div>
+            <div>
+              <label for="format">Output format</label>
+              <select id="format">
+                <option value="markdown">Markdown</option>
+                <option value="html">HTML</option>
+                <option value="json">JSON</option>
+              </select>
+            </div>
+            <div>
+              <label for="max-sources">Max sources</label>
+              <input id="max-sources" type="number" min="1" max="100" value="10">
+            </div>
+          </div>
+
+          <div class="docs-header">
+            <label>Source documents</label>
+            <div class="docs-actions">
+              <input id="file-input" type="file" multiple hidden
+                     accept=".pdf,.docx,.txt,.md,.markdown,.csv,.json,.html,.htm">
+              <button id="upload-btn" class="btn ghost small" type="button">&#8679; Upload files</button>
+              <button id="add-doc-btn" class="btn ghost small" type="button">+ Add document</button>
+            </div>
+          </div>
+          <p class="hint">
+            Upload PDF, Word (.docx), text, Markdown, CSV, JSON or HTML files (up to 10&nbsp;MB
+            each), drop them here, or paste text. Web search requires a configured search
+            backend; without it, supplied documents are the source of truth.
+          </p>
+          <div id="documents" class="drop-zone"></div>
+
+          <button id="submit-btn" class="btn primary block large" type="button">Start research</button>
+        </div>
+
+        <!-- Session detail -->
+        <div id="session-panel" class="panel hidden">
+          <div class="session-head">
+            <div>
+              <h2 id="session-title"></h2>
+              <p id="session-question" class="muted"></p>
+            </div>
+            <div class="session-actions">
+              <span id="session-status" class="status"></span>
+              <button id="cancel-btn" class="btn ghost small hidden" type="button">Cancel</button>
+              <button id="delete-btn" class="btn ghost small danger" type="button">Delete</button>
+            </div>
+          </div>
+
+          <!-- Agent pipeline visual -->
+          <div class="pipeline" id="pipeline"></div>
+
+          <div class="tabs subtabs" role="tablist">
+            <button class="tab active" data-tab="report" role="tab">Report</button>
+            <button class="tab" data-tab="sources" role="tab">Sources</button>
+            <button class="tab" data-tab="quality" role="tab">Quality</button>
+            <button class="tab" data-tab="trace" role="tab">Trace</button>
+          </div>
+
+          <div id="tab-report" class="tabpanel">
+            <div class="report-toolbar hidden" id="report-toolbar">
+              <button id="copy-btn" class="btn ghost small" type="button">Copy</button>
+              <button id="download-btn" class="btn ghost small" type="button">Download</button>
+            </div>
+            <div id="report-body" class="report"></div>
+          </div>
+          <div id="tab-sources" class="tabpanel hidden"></div>
+          <div id="tab-quality" class="tabpanel hidden"></div>
+          <div id="tab-trace" class="tabpanel hidden"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

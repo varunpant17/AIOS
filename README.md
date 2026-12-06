@@ -17,8 +17,23 @@ Status:
 - ✅ Backend Foundation
 - ✅ Database Layer
 - ✅ User Management
-- ✅ JWT Authentication
+- ✅ JWT Authentication (with active-user and admin role checks)
 - ✅ OAuth2 Integration
+- 🚧 AI Foundations (in-memory libraries; consumed by the Research Assistant,
+  no dedicated HTTP surface of their own):
+  LLM providers (with retry/backoff, provider fallback, token+cost tracking),
+  Agents, Tools (with execution timeouts), MCP bridge,
+  RAG (token-aware chunking, hybrid BM25+vector search, reranking),
+  Memory, Workflows, Planning, Reflection, Multi-Agent, Evaluation, Observability
+- 🚧 Research Assistant application (HTTP-exposed):
+  coordinator/researcher/analyst/reviewer/synthesizer agents, research pipeline,
+  depth modes, conflict detection + quality scoring, Markdown/HTML/JSON reports,
+  `/api/v1/research` API. Sessions are stored per user in PostgreSQL
+  (`research_sessions`) and survive refreshes and restarts; file upload extracts
+  text from PDF, Word (.docx), TXT, Markdown, CSV, JSON and HTML
+- 🚧 Web UI (zero-dependency SPA served at `/`): sign in, research composer with
+  file upload/drag-and-drop, research history, live agent pipeline,
+  report/sources/quality/trace views
 
 ---
 
@@ -71,31 +86,39 @@ backend/
 ```text
 app/
 │
-├── core/
-│   ├── config.py
-│   ├── database.py
-│   └── security.py
+├── core/                # config, database engine lifecycle, security (JWT/Argon2)
+├── models/              # SQLAlchemy ORM models (user)
+├── repositories/        # persistence access (user_repository)
+├── routers/             # FastAPI routers (api, users, health, v1/)
+├── schemas/             # Pydantic request/response schemas
+├── services/            # business logic (user_service)
+├── main.py              # application factory, lifespan, health endpoints
 │
-├── models/
-│   └── user.py
+│   # AI foundations — provider-neutral libraries with in-memory adapters.
+│   # These are unit-tested and dependency-injected, but not yet wired to routers.
+├── llm/                 # provider-neutral LLM gateway (Gemini provider)
+├── agents/              # agent definitions, state machine, sync runtime
+├── tools/               # tool registry, allow-list policy, execution gateway
+├── mcp/                 # bridge/adapter for external MCP servers (stdio)
+├── rag/                 # chunk → embed → index → retrieve pipeline
+├── memory/              # long-term memory store/service
+├── workflows/           # versioned workflow engine with lifecycle state machine
+├── planning/            # deterministic planner
+├── reflection/          # post-result assessment
+├── multi_agent/         # agent registry, router, A2A messaging
+├── evaluation/          # dataset/case/run evaluation service and metrics
+├── observability/       # run lifecycle + event sinks + PII/secret redaction
 │
-├── repositories/
-│   └── user_repository.py
-│
-├── routers/
-│   ├── api.py
-│   ├── users.py
-│   └── v1/
-│
-├── schemas/
-│   └── user.py
-│
-├── services/
-│   └── user_service.py
-│
-└── main.py
+│   # Research Assistant application — the product built on the platform above.
+├── research/            # brief → plan → gather → retrieve → extract → analyze
+│                        #   → review → synthesize → assess
+│                        #   (domain model, agents, tools, modes, quality,
+│                        #    reliability, rendering, service, API factory)
+└── static/              # zero-dependency web UI served at /
 
-alembic/
+alembic/                 # database migrations
+
+tests/                   # unittest suites for the AI foundations + research app
 
 pyproject.toml
 
@@ -349,6 +372,46 @@ Protected routes automatically extract the authenticated user through FastAPI de
 | GET | `/api/v1/users/me` |
 | PUT | `/api/v1/users/{id}` |
 | DELETE | `/api/v1/users/{id}` |
+
+---
+
+## Research Assistant
+
+The Research Assistant application (built on the AIOS platform) exposes a
+research pipeline: planning → source gathering → RAG retrieval → analysis →
+review → synthesis. All endpoints require authentication. Submit documents
+inline to research them without external web access, or configure a search
+backend later (see `ROADMAP.md`).
+
+| Method | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/v1/research` | Start a research session (set `wait=true` to run synchronously) |
+| GET | `/api/v1/research/{id}` | Full session (sources, evidence, claims, report) |
+| GET | `/api/v1/research/{id}/status` | Lightweight status + progress |
+| GET | `/api/v1/research/{id}/sources` | Tracked sources for the session |
+| GET | `/api/v1/research/{id}/report` | Final report (409 until ready) |
+| POST | `/api/v1/research/{id}/cancel` | Cancel a non-terminal session |
+
+> The Research Assistant currently uses in-memory, process-local stores and a
+> lexical embedding provider. Durable persistence (Postgres/pgvector), real
+> embeddings, multi-provider LLMs, and durable async execution are tracked in
+> `ROADMAP.md`. A `GEMINI_API_KEY` (or an injected provider) is required for the
+> analysis/synthesis steps to call an LLM.
+
+---
+
+## Web UI
+
+A dependency-free single-page app is served at **`/`** (no npm or build step, so
+it works in restricted networks). It provides sign in / registration, a research
+composer (depth mode, output format, max sources, inline documents), a live agent
+pipeline view, and tabs for the report, sources (with reliability), quality
+metrics/conflicts, and the execution trace.
+
+```sh
+uv run uvicorn app.main:app --reload
+# then open http://127.0.0.1:8000/
+```
 
 ---
 
