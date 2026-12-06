@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AIOS — Technical Documentation</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-alt: #161b22;
+    --panel: #1c2330;
+    --border: #2b3648;
+    --text: #e6edf3;
+    --muted: #9aa7b8;
+    --accent: #4f9dff;
+    --accent-2: #7ee787;
+    --warn: #f2cc60;
+    --chip-live: #1f6f43;
+    --chip-found: #7a5c12;
+    --chip-place: #57606a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .layout { display: flex; min-height: 100vh; }
+  /* Sidebar */
+  nav.sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--bg-alt);
+    border-right: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 24px 0;
+  }
+  .brand { padding: 0 24px 16px; border-bottom: 1px solid var(--border); }
+  .brand h1 { font-size: 20px; margin: 0; }
+  .brand .ver { color: var(--muted); font-size: 12px; }
+  nav.sidebar ul { list-style: none; margin: 0; padding: 12px 0; }
+  nav.sidebar li a {
+    display: block;
+    padding: 7px 24px;
+    color: var(--muted);
+    font-size: 14px;
+    border-left: 3px solid transparent;
+  }
+  nav.sidebar li a:hover, nav.sidebar li a.active {
+    color: var(--text);
+    background: var(--panel);
+    border-left-color: var(--accent);
+    text-decoration: none;
+  }
+  nav .group { padding: 14px 24px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #5b6675; }
+  /* Content */
+  main { flex: 1; max-width: 980px; margin: 0 auto; padding: 40px 48px 120px; }
+  section { margin-bottom: 56px; scroll-margin-top: 20px; }
+  h2 { font-size: 26px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+  h3 { font-size: 18px; color: var(--accent-2); margin-top: 32px; }
+  p { color: var(--text); }
+  code { background: var(--panel); padding: 2px 6px; border-radius: 5px; font-size: 13px; color: #ffa657; }
+  pre code { display: block; padding: 14px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); }
+  tr:nth-child(even) td { background: #12161d; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; }
+  .chip.live { background: var(--chip-live); }
+  .chip.found { background: var(--chip-found); }
+  .chip.place { background: var(--chip-place); }
+  .callout {
+    background: var(--panel);
+    border-left: 4px solid var(--warn);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin: 18px 0;
+    color: var(--muted);
+  }
+  .callout strong { color: var(--text); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 18px 0; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
+  .card p { margin: 0; font-size: 13px; color: var(--muted); }
+  .mermaid { background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin: 18px 0; text-align: center; overflow-x: auto; }
+  .hero {
+    background: linear-gradient(135deg, #14263f, #0d1117);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    margin-bottom: 32px;
+  }
+  .hero h2 { border: none; margin: 0 0 8px; font-size: 30px; }
+  .hero p { color: var(--muted); margin: 0; max-width: 720px; }
+  .badges { margin-top: 18px; }
+  .badges .chip { margin-right: 8px; }
+  .toc-links a { margin-right: 14px; font-size: 14px; }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 20px; }
+  .doc-links { display: flex; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+  .doc-links a { background: var(--panel); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; }
+  @media (max-width: 860px) {
+    nav.sidebar { display: none; }
+    main { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="brand">
+      <h1>AIOS Docs</h1>
+      <div class="ver">AI Enterprise Operating System · v1.0</div>
+    </div>
+    <div class="group">Overview</div>
+    <ul>
+      <li><a href="#overview">Introduction</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#status">Build status</a></li>
+    </ul>
+    <div class="group">Live layer</div>
+    <ul>
+      <li><a href="#foundation">App foundation &amp; core</a></li>
+      <li><a href="#auth">Auth &amp; users</a></li>
+      <li><a href="#endpoints">API endpoints</a></li>
+    </ul>
+    <div class="group">AI foundations</div>
+    <ul>
+      <li><a href="#llm">LLM gateway</a></li>
+      <li><a href="#agents">Agents</a></li>
+      <li><a href="#tools">Tools</a></li>
+      <li><a href="#mcp">MCP integration</a></li>
+      <li><a href="#rag">RAG</a></li>
+      <li><a href="#memory">Memory</a></li>
+      <li><a href="#planning">Planning &amp; reflection</a></li>
+      <li><a href="#workflows">Workflows</a></li>
+      <li><a href="#multiagent">Multi-agent</a></li>
+      <li><a href="#evaluation">Evaluation</a></li>
+      <li><a href="#observability">Observability</a></li>
+    </ul>
+    <div class="group">Diagrams</div>
+    <ul>
+      <li><a href="#seq-agent">Agent sequence</a></li>
+      <li><a href="#seq-tool">Tool sequence</a></li>
+      <li><a href="#seq-workflow">Workflow sequence</a></li>
+    </ul>
+    <div class="group">Reference</div>
+    <ul>
+      <li><a href="#config">Configuration</a></li>
+      <li><a href="#docs">Related docs</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <h2>AIOS — AI Enterprise Operating System</h2>
+      <p>An enterprise-grade AI platform built from scratch to understand and implement
+      modern AI systems beyond simply calling LLM APIs — powering agents, RAG, MCP tools,
+      workflows, and multi-agent orchestration on a clean, layered FastAPI backend.</p>
+      <div class="badges">
+        <span class="chip live">FastAPI</span>
+        <span class="chip live">SQLAlchemy</span>
+        <span class="chip live">Pydantic v2</span>
+        <span class="chip found">Gemini</span>
+        <span class="chip found">MCP</span>
+        <span class="chip place">Python 3.12</span>
+      </div>
+    </div>
+
+    <section id="overview">
+      <h2>1. Introduction</h2>
+      <p>AIOS is designed as a modular, production-inspired AI backend. Rather than leaning
+      on heavy frameworks, each capability is implemented directly so the engineering
+      decisions behind agents, tools, retrieval, memory, planning, workflows, and evaluation
+      are explicit and testable.</p>
+      <div class="callout">
+        <strong>Two maturity tiers.</strong> The web foundation (app factory, core, user
+        management, JWT/OAuth2 auth) is <span class="chip live">live</span> and HTTP-exposed.
+        The AI subsystems are <span class="chip found">foundations</span>: provider-neutral
+        libraries with in-memory adapters, unit-tested and dependency-injected, but not yet
+        persisted or wired to HTTP routers.
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>2. Architecture</h2>
+      <p>The live path follows a strict layered architecture with a single responsibility per
+      layer. Cross-cutting concerns (settings, DB lifecycle, security, observability) live in
+      <code>core/</code> and dedicated packages.</p>
+      <div class="mermaid">
+flowchart TB
+    client([Client]) --> http[HTTP Layer<br/>routers + middleware]
+    http --> svc[Service Layer]
+    svc --> repo[Repository Layer]
+    repo --> orm[SQLAlchemy ORM]
+    orm --> db[(PostgreSQL)]
+    http -. validation .-> schemas[Pydantic Schemas]
+    http -. auth .-> sec[core/security]
+    subgraph AI["AI Foundations (in-memory libraries)"]
+      llm[LLM] --- agents[Agents] --- tools[Tools] --- mcp[MCP]
+      rag[RAG] --- memory[Memory] --- planning[Planning] --- workflows[Workflows]
+      multiagent[Multi-agent] --- evaluation[Evaluation] --- obs[Observability]
+    end
+    http --> research[Research Assistant<br/>/api/v1/research]
+    research --> AI
+      </div>
+      <table>
+        <tr><th>Layer</th><th>Responsibility</th></tr>
+        <tr><td>Router</td><td>HTTP requests, validation, auth dependencies, responses</td></tr>
+        <tr><td>Service</td><td>Business logic, password hashing, token generation</td></tr>
+        <tr><td>Repository</td><td>CRUD / SQLAlchemy queries</td></tr>
+        <tr><td>Model</td><td>ORM table definitions</td></tr>
+        <tr><td>Core</td><td>Settings, DB engine lifecycle, security, immutability helpers</td></tr>
+      </table>
+    </section>
+
+    <section id="status">
+      <h2>3. Build status</h2>
+      <table>
+        <tr><th>Phase</th><th>Capability</th><th>Status</th></tr>
+        <tr><td>0</td><td>Foundation (app factory, config, DB lifecycle, health)</td><td><span class="chip live">Live</span></td></tr>
+        <tr><td>—</td><td>User management + JWT/OAuth2 auth + RBAC</td><td><span class="chip live">Live</span></td></tr>
+        <tr><td>1</td><td>LLM abstraction (gateway, Gemini, registry)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>2</td><td>Agent runtime (definitions, state machine)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>3</td><td>Tools (registry, allow-list, gateway, budget)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>4</td><td>MCP integration (stdio bridge/adapter/client)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>5</td><td>Observability (run lifecycle, event sinks)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>6</td><td>RAG (chunk → embed → index → retrieve)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>7</td><td>Memory (immutable store/service)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>8</td><td>Planning + Reflection</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>9</td><td>Workflow engine (versioned lifecycle)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>10</td><td>Multi-agent + A2A messaging</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>11</td><td>Evaluation (datasets, runs, metrics)</td><td><span class="chip found">Foundation</span></td></tr>
+        <tr><td>—</td><td>Knowledge / Runtime</td><td><span class="chip place">Placeholder</span></td></tr>
+      </table>
+    </section>
+
+    <section id="foundation">
+      <h2>4. App foundation &amp; core</h2>
+      <p>The application is assembled by a <code>create_app</code> factory that owns the shared
+      resource lifecycle through a lifespan context manager. Startup initializes the database
+      (verified with <code>SELECT 1</code>); shutdown disposes it. Security headers, CORS, and
+      trusted-host middleware are attached, and validation/exception handlers omit any
+      submitted secrets from error output.</p>
+      <div class="mermaid">
+flowchart LR
+    start([Uvicorn]) --> factory[create_app]
+    factory --> init[initialize_database]
+    init -->|SELECT 1 ok| ready[initialized = true]
+    init -->|fails| degraded[not_ready]
+    ready --> serve[[Serve]]
+    serve --> cleanup[dispose_database]
+      </div>
+      <div class="cards">
+        <div class="card"><h4>config.py</h4><p>Pydantic <code>Settings</code> from <code>.env</code> with production security guards.</p></div>
+        <div class="card"><h4>database.py</h4><p>Engine + sessionmaker singletons, <code>get_db()</code> per-request session, readiness check.</p></div>
+        <div class="card"><h4>security.py</h4><p>Argon2 hashing, JWT create/decode, current-user &amp; admin dependencies.</p></div>
+        <div class="card"><h4>immutable.py</h4><p>Frozen JSON structures and <code>ImmutableDomainModel</code> for defensive immutability.</p></div>
+      </div>
+    </section>
+
+    <section id="auth">
+      <h2>5. Auth &amp; users</h2>
+      <p>Authentication uses OAuth2 password flow with Argon2-hashed passwords (via pwdlib) and
+      HS256 JWTs carrying the user email as <code>sub</code>. Authorization is layered:
+      authentication (<code>get_current_user</code>, rejects inactive users with 403), admin
+      checks (<code>get_current_admin</code>), and owner-or-admin checks
+      (<code>_require_self_or_admin</code>).</p>
+      <div class="mermaid">
+flowchart TD
+    login[POST /users/login] --> verify{verify_password}
+    verify -->|invalid| e401[401]
+    verify -->|valid| token[create_access_token]
+    token --> req[Protected request]
+    req --> decode[decode_access_token]
+    decode -->|bad| e401
+    decode --> lookup[load user by email]
+    lookup -->|inactive| e403[403]
+    lookup -->|active| ok[Handler runs]
+      </div>
+    </section>
+
+    <section id="endpoints">
+      <h2>6. API endpoints</h2>
+      <table>
+        <tr><th>Method</th><th>Path</th><th>Auth</th><th>Notes</th></tr>
+        <tr><td>GET</td><td>/health/live</td><td>none</td><td>Liveness</td></tr>
+        <tr><td>GET</td><td>/health/ready</td><td>none</td><td>200 ready / 503 not ready</td></tr>
+        <tr><td>POST</td><td>/api/v1/users</td><td>none</td><td>409 on duplicate email</td></tr>
+        <tr><td>POST</td><td>/api/v1/users/login</td><td>none</td><td>401 on bad creds</td></tr>
+        <tr><td>GET</td><td>/api/v1/users/me</td><td>user</td><td>Current profile</td></tr>
+        <tr><td>GET</td><td>/api/v1/users</td><td>admin</td><td>List users</td></tr>
+        <tr><td>GET</td><td>/api/v1/users/{id}</td><td>self/admin</td><td>404 if missing</td></tr>
+        <tr><td>PUT</td><td>/api/v1/users/{id}</td><td>self/admin</td><td>Update</td></tr>
+        <tr><td>DELETE</td><td>/api/v1/users/{id}</td><td>admin</td><td>Delete</td></tr>
+        <tr><td>POST</td><td>/api/v1/research</td><td>user</td><td>Start a research session</td></tr>
+        <tr><td>GET</td><td>/api/v1/research/{id}</td><td>user</td><td>Full session</td></tr>
+        <tr><td>GET</td><td>/api/v1/research/{id}/status</td><td>user</td><td>Status + progress</td></tr>
+        <tr><td>GET</td><td>/api/v1/research/{id}/sources</td><td>user</td><td>Tracked sources</td></tr>
+        <tr><td>GET</td><td>/api/v1/research/{id}/report</td><td>user</td><td>409 until ready</td></tr>
+        <tr><td>POST</td><td>/api/v1/research/{id}/cancel</td><td>user</td><td>Cancel session</td></tr>
+      </table>
+    </section>
+
+    <section id="llm">
+      <h2>7. LLM gateway</h2>
+      <p>A provider-neutral boundary. Everything targets <code>LLMRequest</code> /
+      <code>LLMResponse</code>; providers implement the <code>LLMProvider</code> contract
+      (<code>generate</code>, <code>capabilities</code>, <code>provider_name</code>). The
+      <code>LLMManager</code> resolves a provider through the <code>ProviderRegistry</code>,
+      emits observability events, and returns a normalized response. The
+      <code>GeminiProvider</code> maps AIOS messages to Google GenAI, handles structured JSON
+      output, and normalizes errors (auth, invalid request, rate limit, timeout, unavailable).</p>
+      <div class="mermaid">
+flowchart LR
+    req[LLMRequest] --> mgr[LLMManager.generate]
+    mgr --> reg[ProviderRegistry.get]
+    reg --> prov[GeminiProvider]
+    prov --> api[[Gemini API]]
+    api --> resp[LLMResponse]
+      </div>
+    </section>
+
+    <section id="agents">
+      <h2>8. Agents</h2>
+      <p><code>AgentRuntime</code> is a synchronous in-process executor that owns an
+      <code>AgentState</code> and enforces a state machine. <code>LLMAgent</code> is a one-shot
+      agent that builds a message list (system prompt + optional goal + conversation + input)
+      and calls the <code>LLMManager</code>.</p>
+      <div class="mermaid">
+stateDiagram-v2
+    [*] --> CREATED
+    CREATED --> RUNNING
+    RUNNING --> COMPLETED
+    RUNNING --> FAILED
+    RUNNING --> CANCELLED
+    COMPLETED --> [*]
+    FAILED --> [*]
+    CANCELLED --> [*]
+      </div>
+    </section>
+
+    <section id="tools">
+      <h2>9. Tools</h2>
+      <p>Tools implement <code>BaseTool</code> (name, description, Pydantic input/output models,
+      <code>execute</code>). The <code>ToolRegistry</code> is an explicit catalog with atomic
+      batch registration. The <code>ToolGateway</code> is the single execution boundary:
+      validate arguments → authorize via <code>AllowListToolPolicy</code> (deny by default) →
+      reserve invocation budget → execute → normalize output to JSON-safe <code>ToolResult</code>.</p>
+      <div class="mermaid">
+flowchart LR
+    call[invoke] --> val[validate]
+    val --> authz[allow-list policy]
+    authz --> budget[invocation budget]
+    budget --> exec[execute]
+    exec --> result[ToolResult]
+      </div>
+    </section>
+
+    <section id="mcp">
+      <h2>10. MCP integration</h2>
+      <p>AIOS can bridge external <a href="https://modelcontextprotocol.io/">Model Context
+      Protocol</a> servers over stdio. <code>SDKStdioMCPClient</code> is a synchronous facade
+      over the async MCP SDK. <code>MCPToolBridge</code> connects, discovers remote tools, and
+      registers each as a local <code>BaseTool</code> via <code>MCPToolAdapter</code> — so
+      remote tools flow through the same gateway, policy, and budget as native tools.</p>
+      <div class="mermaid">
+flowchart LR
+    bridge[MCPToolBridge] --> client[Stdio client]
+    client --> srv[[External MCP server]]
+    bridge --> adapter[MCPToolAdapter]
+    adapter --> reg[(ToolRegistry)]
+    reg --> gw[ToolGateway]
+      </div>
+    </section>
+
+    <section id="rag">
+      <h2>11. RAG</h2>
+      <p>A deterministic chunk → embed → index → retrieve pipeline built on ports
+      (<code>Chunker</code>, <code>EmbeddingProvider</code>, <code>VectorStore</code>). The
+      in-memory implementations — fixed-size chunking, hash embeddings, cosine-similarity
+      store — make behavior reproducible for tests and local development.</p>
+      <div class="mermaid">
+flowchart LR
+    doc[Document] --> chunk[chunk]
+    chunk --> embed[embed_many]
+    embed --> index[index]
+    index --> store[(VectorStore)]
+    query[query] --> qe[embed] --> search[cosine top_k] --> ctx[RAGContext]
+    store --> search
+      </div>
+    </section>
+
+    <section id="memory">
+      <h2>12. Memory</h2>
+      <p>Long-term, immutable memories keyed by id, with type
+      (<code>working/episodic/semantic</code>) and scope (<code>global/user/agent/session/task</code>).
+      Recall is deterministic substring + metadata filtering (not vector search).
+      <code>MemoryService</code> normalizes input, emits observability, and exposes
+      <code>remember</code>/<code>recall</code>.</p>
+    </section>
+
+    <section id="planning">
+      <h2>13. Planning &amp; reflection</h2>
+      <p><code>SimplePlanner</code> transforms explicit step specs into a validated, ordered
+      <code>Plan</code> — deterministic, with no LLM logic. <code>SimpleReflector</code>
+      produces a structured <code>ReflectionResult</code> (outcome, observations,
+      recommendations) for post-hoc assessment.</p>
+    </section>
+
+    <section id="workflows">
+      <h2>14. Workflows</h2>
+      <p>A versioned engine that turns a <code>Plan</code> into executable steps and runs them
+      sequentially. <code>InMemoryWorkflowStore</code> enforces optimistic concurrency and
+      immutable definitions; <code>WorkflowService</code> is resilient to concurrent
+      cancellation by re-reading the latest state.</p>
+      <div class="mermaid">
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> RUNNING
+    PENDING --> CANCELLING
+    RUNNING --> COMPLETED
+    RUNNING --> FAILED
+    RUNNING --> CANCELLING
+    CANCELLING --> CANCELLED
+      </div>
+    </section>
+
+    <section id="multiagent">
+      <h2>15. Multi-agent &amp; A2A</h2>
+      <p>An in-process agent registry plus a router that resolves a target by id or unique
+      capability. <code>MultiAgentService.delegate</code> creates an <code>AgentTask</code>,
+      sends a <code>TASK_REQUEST</code> over the in-memory A2A channel, executes the target via
+      <code>AgentRuntime</code>, and finalizes the task as completed or failed.</p>
+    </section>
+
+    <section id="evaluation">
+      <h2>16. Evaluation</h2>
+      <p>Datasets of cases (input + expected) are scored by evaluators
+      (<code>ExactMatch</code>, <code>Contains</code>, <code>Threshold</code>) and aggregated by
+      <code>BasicMetric</code> into a summary (pass rate, average score). Runs are persisted in
+      a versioned store with strict lifecycle transitions and optimistic concurrency.</p>
+    </section>
+
+    <section id="observability">
+      <h2>17. Observability</h2>
+      <p>A cross-cutting run/event model. <code>operation_run</code> scopes a run (reusing an
+      ambient run via contextvars when present), and <code>safe_*</code> wrappers guarantee
+      telemetry never breaks core execution. Every subsystem emits standardized
+      <code>EventType</code> events into an <code>InMemoryEventSink</code>.</p>
+      <div class="mermaid">
+flowchart LR
+    op[operation_run] --> emit[safe_emit]
+    emit --> sink[(EventSink)]
+    op -->|ok| complete[complete_run]
+    op -->|error| fail[fail_run]
+      </div>
+    </section>
+
+    <section id="seq-agent">
+      <h2>18. Sequence — agent execution</h2>
+      <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Caller
+    participant RT as AgentRuntime
+    participant A as LLMAgent
+    participant M as LLMManager
+    participant P as GeminiProvider
+    Caller->>RT: execute(agent, context)
+    RT->>RT: state CREATED -> RUNNING
+    RT->>A: run(context)
+    A->>M: generate(LLMRequest)
+    M->>P: generate(request)
+    P-->>M: LLMResponse
+    M-->>A: LLMResponse
+    A-->>RT: content
+    RT->>RT: state COMPLETED
+    RT-->>Caller: AgentResult
+      </div>
+    </section>
+
+    <section id="seq-tool">
+      <h2>19. Sequence — tool invocation</h2>
+      <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant C as Caller
+    participant GW as ToolGateway
+    participant Reg as ToolRegistry
+    participant Pol as Policy
+    participant T as BaseTool
+    C->>GW: invoke(name, args, ctx)
+    GW->>Reg: get(name)
+    GW->>T: validate_arguments
+    GW->>Pol: is_allowed
+    GW->>GW: reserve budget
+    GW->>T: execute
+    T-->>GW: output
+    GW-->>C: ToolResult
+      </div>
+    </section>
+
+    <section id="seq-workflow">
+      <h2>20. Sequence — workflow execution</h2>
+      <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant C as Caller
+    participant WS as WorkflowService
+    participant St as Store
+    participant Ex as StepExecutor
+    C->>WS: execute(workflow_id)
+    WS->>St: claim_pending (RUNNING)
+    loop each pending step
+        WS->>Ex: execute(step)
+        Ex-->>WS: StepResult
+        WS->>St: persist step
+    end
+    WS->>St: workflow COMPLETED
+    WS-->>C: Workflow
+      </div>
+    </section>
+
+    <section id="config">
+      <h2>21. Configuration</h2>
+      <table>
+        <tr><th>Variable</th><th>Default</th><th>Notes</th></tr>
+        <tr><td>DATABASE_URL</td><td>required</td><td>SQLAlchemy URL (secret)</td></tr>
+        <tr><td>SECRET_KEY</td><td>required</td><td>≥32 chars &amp; non-placeholder in prod</td></tr>
+        <tr><td>ACCESS_TOKEN_EXPIRE_MINUTES</td><td>&gt; 0</td><td>JWT expiry</td></tr>
+        <tr><td>ENVIRONMENT</td><td>development</td><td>development / test / production</td></tr>
+        <tr><td>DEBUG</td><td>false</td><td>must be false outside development</td></tr>
+        <tr><td>CORS_ORIGINS</td><td>[]</td><td>wildcard forbidden</td></tr>
+        <tr><td>TRUSTED_HOSTS</td><td>[]</td><td>explicit &amp; required in prod</td></tr>
+        <tr><td>GEMINI_API_KEY</td><td>none</td><td>provider auth (secret)</td></tr>
+        <tr><td>DEFAULT_LLM_MODEL</td><td>gemini-flash-latest</td><td>default model</td></tr>
+        <tr><td>FALLBACK_LLM_MODELS</td><td>["gemini-flash-latest"]</td><td>models tried in order when the default is overloaded, rate limited, or retired</td></tr>
+        <tr><td>DEFAULT_LLM_PROVIDER</td><td>google</td><td>default provider</td></tr>
+      </table>
+    </section>
+
+    <section id="docs">
+      <h2>22. Related documents</h2>
+      <div class="doc-links">
+        <a href="./flow-diagram.md">Flow Diagrams (Markdown)</a>
+        <a href="./catalog.md">Component &amp; Capability Catalog</a>
+        <a href="./sequence-diagram.md">Sequence Diagrams</a>
+        <a href="../other/test-cases.md">Test Cases</a>
+        <a href="../other/demo-video-script.md">Demo Video Script</a>
+        <a href="../other/marketing-video-script.md">Marketing Video Script</a>
+      </div>
+      <footer>
+        AIOS technical documentation · updated 2026-09-30 · diagrams render via Mermaid.
+        This document reflects the codebase as analyzed; the Research Assistant
+        application is HTTP-exposed, and the AI subsystems it consumes remain
+        in-memory, process-local foundations.
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });
+
+  // Scroll-spy for the sidebar
+  const links = Array.from(document.querySelectorAll('nav.sidebar a'));
+  const map = new Map();
+  links.forEach(l => {
+    const id = l.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if (el) map.set(el, l);
+  });
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const link = map.get(entry.target);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  map.forEach((_, el) => observer.observe(el));
+</script>
+</body>
+</html>

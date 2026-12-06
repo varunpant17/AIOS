@@ -1,0 +1,17 @@
+# AIOS backend — development dependencies (pip fallback).
+#
+# PREFERRED:  uv sync --dev
+# FALLBACK:   pip install -r requirements-dev.txt
+#
+# Includes the runtime requirements.
+
+-r requirements.txt
+
+ruff>=0.9.0
+mypy>=1.15.0
+pytest>=8.3.0
+pytest-asyncio>=0.24.0
+pytest-cov>=6.0.0
+coverage>=7.6.0
+httpx>=0.28.0
+pre-commit>=4.0.0

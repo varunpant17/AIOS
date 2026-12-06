@@ -11,7 +11,7 @@ uv sync
 uv run uvicorn app.main:app --reload
 ```
 
-Required settings are `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DATABASE_URL`, `SECRET_KEY`, and `ACCESS_TOKEN_EXPIRE_MINUTES`. Optional settings are `ENVIRONMENT` (`development`, `test`, `production`), `DEBUG`, `CORS_ORIGINS` (JSON list), `TRUSTED_HOSTS` (JSON list), `GEMINI_API_KEY`, `DEFAULT_LLM_PROVIDER`, and `DEFAULT_LLM_MODEL`. Never commit `.env` or log settings objects. Production secrets should come from protected runtime environment injection or a secret manager. Database URL and API key fields are omitted from the settings representation.
+Required settings are `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DATABASE_URL`, `SECRET_KEY`, and `ACCESS_TOKEN_EXPIRE_MINUTES`. Optional settings are `ENVIRONMENT` (`development`, `test`, `production`), `DEBUG`, `CORS_ORIGINS` (JSON list), `TRUSTED_HOSTS` (JSON list), `GEMINI_API_KEY`, `DEFAULT_LLM_PROVIDER`, `DEFAULT_LLM_MODEL`, and `FALLBACK_LLM_MODELS` (JSON list of models tried in order when the default is overloaded, rate limited, or retired). Never commit `.env` or log settings objects. Production secrets should come from protected runtime environment injection or a secret manager. Database URL and API key fields are omitted from the settings representation.
 
 ## Production configuration and security
 
@@ -40,5 +40,9 @@ The image uses Python 3.12 and the checked-in uv lockfile, runs as a non-root us
 ## Persistence and deployment limits
 
 The SQLAlchemy user API uses PostgreSQL. The AIOS `MemoryStore`, `WorkflowStore`, `EvaluationStore`, vector store, and observability sink interfaces are provider-neutral, but the current in-memory implementations are process-local, non-durable, and unsuitable for shared multi-process production state. A future persistent provider can implement those interfaces; no fake adapters are included.
+
+The Research Assistant application (`/api/v1/research`) is likewise in-memory and process-local in this phase: sessions live in a per-process store, execute in a bounded in-process thread pool, and use a lexical embedding provider. It is not durable across restarts or shared across workers. Its analysis and synthesis steps call the configured LLM provider, so a `GEMINI_API_KEY` (or an injected provider) is required for those steps. Durable persistence, real embeddings, and durable async execution are tracked in `ROADMAP.md`.
+
+A dependency-free web UI is served from `app/static` at `/`, with assets mounted under `/static`. It requires no build step or Node toolchain, so the container image and `uv sync` remain unchanged. The production Content-Security-Policy permits first-party scripts and styles only; it blocks third-party sources, framing, and base-URI overrides.
 
 This phase does not add PostgreSQL adapters for AIOS stores, Redis, Kubernetes, Helm, Terraform, cloud-specific resources, service mesh, workers/queues, autoscaling, multi-region deployment, enterprise IAM/OAuth integration, CI/CD, or frontend functionality.

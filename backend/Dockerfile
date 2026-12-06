@@ -17,7 +17,6 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY app ./app
 COPY alembic.ini ./
 COPY alembic ./alembic
-
 RUN useradd --system --uid 10001 --create-home aios
 USER aios
 

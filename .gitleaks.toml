@@ -1,0 +1,21 @@
+# gitleaks configuration for AIOS
+# Extends the default gitleaks ruleset with project-specific allowlisting.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlisted paths and known non-secret placeholders"
+paths = [
+  '''backend/\.env\.example''',
+  '''.*\.lock''',
+]
+regexes = [
+  # Non-secret placeholder values checked into example config and tests.
+  '''development-only-secret-not-for-production''',
+  '''ci-only-secret-value-not-for-production-\d+''',
+  # Fake credentials used by the redaction tests (backend/tests/test_features_completion.py).
+  '''sk-abcdefghijklmnopqrstuvwxyz''',
+  '''AIzaSyA1234567890abcdefghijklmnop''',
+  '''postgresql://user:hunter2@db\.internal/app''',
+]

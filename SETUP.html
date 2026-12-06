@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIOS — Setup &amp; Run Guide</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2431; --border:#2a3442;
+  --text:#e6edf3; --muted:#8b98a9; --accent:#4f8cff; --ok:#3fb950;
+  --warn:#d29922; --err:#f85149; --radius:10px;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#f6f8fa;--surface:#fff;--surface2:#f0f3f7;--border:#d8dee4;
+        --text:#1f2328;--muted:#5b6673;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+     font:15.5px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:32px 22px 90px}
+header{text-align:center;padding:34px 0 26px;border-bottom:1px solid var(--border);margin-bottom:8px}
+h1{margin:0 0 8px;font-size:30px;letter-spacing:-.6px}
+.sub{color:var(--muted);margin:0;font-size:15px}
+.pill{display:inline-block;background:var(--surface2);border:1px solid var(--border);
+      border-radius:20px;padding:4px 13px;font-size:12.5px;color:var(--muted);margin-top:14px}
+
+h2{font-size:21px;margin:38px 0 6px;letter-spacing:-.3px;scroll-margin-top:20px}
+h3{font-size:16.5px;margin:24px 0 6px}
+p{margin:9px 0}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+
+/* TOC */
+.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+     padding:16px 20px;margin:22px 0}
+.toc h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.toc ol{margin:0;padding-left:20px;columns:2;column-gap:28px}
+.toc li{margin:3px 0;break-inside:avoid}
+@media(max-width:640px){.toc ol{columns:1}}
+
+/* Steps */
+.step{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      padding:20px 22px;margin:16px 0}
+.step-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+     background:var(--accent);color:#fff;font-weight:700;font-size:13.5px;flex:none}
+.step-head h2{margin:0;font-size:18.5px}
+
+/* Code */
+.code{position:relative;background:var(--surface2);border:1px solid var(--border);
+      border-radius:8px;margin:11px 0}
+.code pre{margin:0;padding:14px 46px 14px 15px;overflow-x:auto;
+          font:13.2px/1.6 ui-monospace,Menlo,Consolas,"Courier New",monospace}
+.copy{position:absolute;top:8px;right:8px;background:var(--surface);border:1px solid var(--border);
+      color:var(--muted);border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer}
+.copy:hover{color:var(--text);border-color:var(--accent)}
+.copy.done{color:var(--ok);border-color:var(--ok)}
+code.inl{background:var(--surface2);padding:1.5px 6px;border-radius:4px;
+         font:13px ui-monospace,Menlo,Consolas,monospace}
+
+/* Callouts */
+.note{border-left:3px solid var(--accent);background:var(--surface);padding:12px 16px;
+      border-radius:0 8px 8px 0;margin:13px 0;font-size:14.3px}
+.note.warn{border-left-color:var(--warn)}
+.note.err{border-left-color:var(--err)}
+.note.ok{border-left-color:var(--ok)}
+.note b{display:block;margin-bottom:3px}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;margin:13px 0;font-size:14.2px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:last-child td{border-bottom:none}
+
+/* Checklist */
+.check{list-style:none;padding:0;margin:10px 0}
+.check li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;
+          border-bottom:1px solid var(--border)}
+.check li:last-child{border-bottom:none}
+.check input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.check label{cursor:pointer}
+.check input:checked + label{color:var(--muted);text-decoration:line-through}
+
+kbd{background:var(--surface2);border:1px solid var(--border);border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;font-size:12.5px;font-family:inherit}
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:20px;
+     background:var(--surface2);color:var(--muted);margin-left:6px}
+.tag.req{background:rgba(248,81,73,.15);color:var(--err)}
+.tag.opt{background:rgba(139,152,169,.15)}
+footer{margin-top:50px;padding-top:22px;border-top:1px solid var(--border);
+       color:var(--muted);font-size:13.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>AIOS — Setup &amp; Run Guide</h1>
+  <p class="sub">AI Enterprise Operating System · Research Assistant</p>
+  <div class="pill">Follow top to bottom · ~15 minutes</div>
+</header>
+
+<div class="toc">
+  <h3>Contents</h3>
+  <ol>
+    <li><a href="#prereq">Install prerequisites</a></li>
+    <li><a href="#db">Create the database</a></li>
+    <li><a href="#unzip">Unzip the project</a></li>
+    <li><a href="#deps">Install dependencies</a></li>
+    <li><a href="#env">Configure <code class="inl">.env</code></a></li>
+    <li><a href="#migrate">Run migrations</a></li>
+    <li><a href="#test">Run the tests</a></li>
+    <li><a href="#run">Start the server</a></li>
+    <li><a href="#verify">Verify it works</a></li>
+    <li><a href="#admin">Make yourself admin</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#report">What to report back</a></li>
+  </ol>
+</div>
+
+<div class="note">
+  <b>What you're setting up</b>
+  A FastAPI backend plus a built-in web UI. You paste in documents, and five AI
+  agents (coordinator → researcher → analyst → reviewer → synthesizer) produce a
+  cited research report. <b>215 tests already pass</b> on the library layer; this
+  guide verifies the parts that still need a full environment.
+</div>
+
+<!-- 1 -->
+<section id="prereq" class="step">
+  <div class="step-head"><span class="num">1</span><h2>Install prerequisites</h2></div>
+
+  <table>
+    <thead><tr><th>What</th><th>Why</th><th>Get it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Python 3.12+</b> <span class="tag req">required</span></td>
+          <td>Runs the backend</td>
+          <td><a href="https://www.python.org/downloads/">python.org/downloads</a></td></tr>
+      <tr><td><b>uv</b> <span class="tag">recommended</span></td>
+          <td>Fast installer; the project is built around it</td>
+          <td>Command below</td></tr>
+      <tr><td><b>PostgreSQL 14+</b> <span class="tag req">required</span></td>
+          <td>Stores users &amp; auth</td>
+          <td><a href="https://www.postgresql.org/download/">postgresql.org/download</a></td></tr>
+      <tr><td><b>Gemini API key</b> <span class="tag req">required</span></td>
+          <td>Powers the AI agents</td>
+          <td><a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> (free tier available)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <b>Important during Python install (Windows)</b>
+    Tick <b>“Add python.exe to PATH”</b> on the first installer screen, or the
+    commands below won't be found.
+  </div>
+
+  <h3>Install uv</h3>
+  <p class="muted">Windows PowerShell:</p>
+  <div class="code"><pre>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre></div>
+  <p class="muted">macOS / Linux:</p>
+  <div class="code"><pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre></div>
+  <p class="muted">Or, if you already have Python: <code class="inl">pip install uv</code></p>
+
+  <h3>Check everything is installed</h3>
+  <div class="code"><pre>python --version
+uv --version
+psql --version</pre></div>
+  <p class="muted">All three should print a version. Close and reopen your terminal if a
+  command isn't found right after installing.</p>
+</section>
+
+<!-- 2 -->
+<section id="db" class="step">
+  <div class="step-head"><span class="num">2</span><h2>Create the database</h2></div>
+  <p>Create an empty database named <code class="inl">aios</code>:</p>
+  <div class="code"><pre>psql -U postgres -c "CREATE DATABASE aios;"</pre></div>
+  <p class="muted">You'll be prompted for the password you set when installing PostgreSQL.
+  Remember it — you need it in step 5.</p>
+  <div class="note">
+    <b>Prefer a GUI?</b>
+    Open <b>pgAdmin</b> (ships with PostgreSQL) → right-click <i>Databases</i> →
+    <i>Create</i> → <i>Database…</i> → name it <code class="inl">aios</code> → Save.
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="unzip" class="step">
+  <div class="step-head"><span class="num">3</span><h2>Unzip the project</h2></div>
+  <p>Extract the zip somewhere simple, then open a terminal in the
+  <b><code class="inl">backend</code></b> folder. <b>Every command below runs from there.</b></p>
+  <div class="code"><pre>cd path\to\AIOS\backend</pre></div>
+  <p class="muted">Confirm you're in the right place — this should list
+  <code class="inl">pyproject.toml</code>, <code class="inl">app</code>, and <code class="inl">tests</code>:</p>
+  <div class="code"><pre>dir        # Windows
+ls         # macOS / Linux</pre></div>
+</section>
+
+<!-- 4 -->
+<section id="deps" class="step">
+  <div class="step-head"><span class="num">4</span><h2>Install dependencies</h2></div>
+
+  <h3>Option A — uv <span class="tag">recommended</span></h3>
+  <div class="code"><pre>uv lock
+uv sync --dev</pre></div>
+  <div class="note warn">
+    <b><code class="inl">uv lock</code> is required, not optional</b>
+    Dev dependencies and optional extras were added, so the committed lockfile is
+    out of date. Skipping this will cause install errors.
+  </div>
+
+  <h3>Option B — plain pip <span class="tag opt">fallback</span></h3>
+  <p class="muted">Only if <code class="inl">uv</code> won't install:</p>
+  <div class="code"><pre>python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+pip install -r requirements-dev.txt</pre></div>
+  <div class="note">
+    <b>Which commands do I use later?</b>
+    With <b>uv</b>, prefix everything with <code class="inl">uv run</code>.
+    With <b>pip + venv</b>, drop the <code class="inl">uv run</code> prefix (just make
+    sure the venv is activated). Both forms are shown below.
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="env" class="step">
+  <div class="step-head"><span class="num">5</span><h2>Configure <code class="inl">.env</code></h2></div>
+  <p>Copy the example file:</p>
+  <div class="code"><pre>copy .env.example .env          # Windows
+# cp .env.example .env          # macOS / Linux</pre></div>
+
+  <p>Open <code class="inl">.env</code> in any editor and set these three values:</p>
+  <div class="code"><pre>DATABASE_URL=postgresql+psycopg://postgres:YOUR_DB_PASSWORD@localhost:5432/aios
+SECRET_KEY=any-long-random-string-at-least-32-characters-long
+GEMINI_API_KEY=your-gemini-api-key-here</pre></div>
+
+  <table>
+    <thead><tr><th>Setting</th><th>What to put</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">DATABASE_URL</code></td>
+          <td>Replace <code class="inl">YOUR_DB_PASSWORD</code> with your PostgreSQL password</td></tr>
+      <tr><td><code class="inl">SECRET_KEY</code></td>
+          <td>Any random text, <b>32+ characters</b>. Signs login tokens.</td></tr>
+      <tr><td><code class="inl">GEMINI_API_KEY</code></td>
+          <td>From <a href="https://aistudio.google.com/apikey">Google AI Studio</a></td></tr>
+    </tbody>
+  </table>
+
+  <div class="note err">
+    <b>Never commit this file</b>
+    <code class="inl">.env</code> holds real credentials and is already gitignored. Don't
+    paste its contents into chat, email, or tickets.
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="migrate" class="step">
+  <div class="step-head"><span class="num">6</span><h2>Create the database tables</h2></div>
+  <div class="code"><pre>uv run alembic upgrade head
+# pip users:  alembic upgrade head</pre></div>
+  <div class="note ok">
+    <b>Expected</b>
+    Lines ending in <code class="inl">Running upgrade … -&gt; b7c4e1f92a3d, add is_admin to users</code>.
+    No error means the <code class="inl">users</code> table now exists.
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="test" class="step">
+  <div class="step-head"><span class="num">7</span><h2>Run the tests</h2></div>
+  <p>This is the most important verification step.</p>
+  <div class="code"><pre>uv run python -m unittest discover -s tests -v
+# pip users:  python -m unittest discover -s tests -v</pre></div>
+
+  <div class="note ok">
+    <b>Expected result</b>
+    <code class="inl">Ran 250+ tests … OK</code> — every suite should pass.
+  </div>
+
+  <p>Run a single suite if you want to isolate something:</p>
+  <div class="code"><pre>uv run python -m unittest tests.test_research_foundation -v</pre></div>
+
+  <h3>Suites that have never been run before</h3>
+  <p class="muted">These three couldn't run on the original machine (missing packages),
+  so they're the most likely to surface a problem:</p>
+  <table>
+    <thead><tr><th>Suite</th><th>Covers</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">test_deployment_foundation</code></td><td>App startup, health checks, security headers</td></tr>
+      <tr><td><code class="inl">test_llm_foundation</code></td><td>Gemini provider wiring</td></tr>
+      <tr><td><code class="inl">test_mcp_integration</code></td><td>External MCP tool bridge</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 8 -->
+<section id="run" class="step">
+  <div class="step-head"><span class="num">8</span><h2>Start the server</h2></div>
+  <div class="code"><pre>uv run uvicorn app.main:app --reload
+# pip users:  uvicorn app.main:app --reload</pre></div>
+  <div class="note ok">
+    <b>Expected</b>
+    <code class="inl">Uvicorn running on http://127.0.0.1:8000</code> —
+    leave this terminal open while you use the app.
+  </div>
+  <table>
+    <thead><tr><th>URL</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a></td><td><b>The web UI</b> — start here</td></tr>
+      <tr><td><a href="http://127.0.0.1:8000/docs">/docs</a></td><td>Interactive API documentation</td></tr>
+      <tr><td><a href="http://127.0.0.1:8000/health/ready">/health/ready</a></td><td>Readiness check (proves the DB is connected)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 9 -->
+<section id="verify" class="step">
+  <div class="step-head"><span class="num">9</span><h2>Verify it actually works</h2></div>
+  <p>Work through this checklist in the browser — your progress is saved locally.</p>
+  <ul class="check">
+    <li><input type="checkbox" id="c1"><label for="c1"><b>Health:</b> open <code class="inl">/health/ready</code> → shows <code class="inl">"status":"ready"</code>. If it says <i>not_ready</i>, your database isn't connected (see Troubleshooting).</label></li>
+    <li><input type="checkbox" id="c2"><label for="c2"><b>UI loads:</b> open <code class="inl">http://127.0.0.1:8000/</code> → you see the AIOS sign-in card.</label></li>
+    <li><input type="checkbox" id="c3"><label for="c3"><b>Register:</b> click <i>Create account</i>, enter a name, email, and 8+ char password → you land in the app.</label></li>
+    <li><input type="checkbox" id="c4"><label for="c4"><b>Add a document:</b> click <i>+ Add document</i>, give it a title, and paste a few paragraphs of text.</label></li>
+    <li><input type="checkbox" id="c5"><label for="c5"><b>Ask a question</b> about that text, pick depth <b>Quick</b>, then click <i>Start research</i>.</label></li>
+    <li><input type="checkbox" id="c6"><label for="c6"><b>Watch the pipeline:</b> stages light up (Understand → Plan → … → Assess).</label></li>
+    <li><input type="checkbox" id="c7"><label for="c7"><b>Read the report</b> on the Report tab, with references at the bottom.</label></li>
+    <li><input type="checkbox" id="c8"><label for="c8"><b>Check the other tabs:</b> Sources (with reliability %), Quality (metrics), Trace (timeline).</label></li>
+    <li><input type="checkbox" id="c9"><label for="c9"><b>Try Deep mode</b> and an <b>HTML</b> output format — the output should visibly differ from Quick/Markdown.</label></li>
+  </ul>
+  <div class="note warn">
+    <b>No evidence in the report?</b>
+    Web search isn't configured out of the box, so the assistant can only use
+    documents <b>you paste in</b>. Always add at least one document.
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="admin" class="step">
+  <div class="step-head"><span class="num">10</span><h2>Make yourself an admin</h2></div>
+  <p>New accounts are always non-admin. To list or delete users, promote yourself once:</p>
+  <div class="code"><pre>psql -U postgres -d aios -c "UPDATE users SET is_admin = true WHERE email = 'you@example.com';"</pre></div>
+  <p class="muted">Use the email you registered with. Sign out and back in for it to take effect.</p>
+</section>
+
+<!-- 11 -->
+<section id="trouble" class="step">
+  <div class="step-head"><span class="num">11</span><h2>Troubleshooting</h2></div>
+  <table>
+    <thead><tr><th>Message</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">'uv' is not recognized</code></td>
+          <td>Close and reopen the terminal after installing. Or use the pip route (step 4B).</td></tr>
+      <tr><td><code class="inl">'python' is not recognized</code></td>
+          <td>Reinstall Python with <b>“Add to PATH”</b> ticked.</td></tr>
+      <tr><td><code class="inl">connection refused</code> / <code class="inl">could not connect to server</code></td>
+          <td>PostgreSQL isn't running. Start the <b>postgresql</b> service (Windows: <kbd>Win</kbd>+<kbd>R</kbd> → <code class="inl">services.msc</code>).</td></tr>
+      <tr><td><code class="inl">password authentication failed</code></td>
+          <td>Wrong password in <code class="inl">DATABASE_URL</code>. Special characters must be URL-encoded (<code class="inl">@</code> → <code class="inl">%40</code>).</td></tr>
+      <tr><td><code class="inl">database "aios" does not exist</code></td>
+          <td>Redo step 2.</td></tr>
+      <tr><td><code class="inl">/health/ready</code> returns <code class="inl">not_ready</code> (503)</td>
+          <td>DB unreachable — check <code class="inl">DATABASE_URL</code> and that migrations ran.</td></tr>
+      <tr><td><code class="inl">relation "users" does not exist</code></td>
+          <td>Migrations didn't run. Redo step 6.</td></tr>
+      <tr><td><code class="inl">ValidationError … SECRET_KEY</code></td>
+          <td><code class="inl">SECRET_KEY</code> must be 32+ characters.</td></tr>
+      <tr><td>Research fails / report is empty</td>
+          <td>Usually a missing or invalid <code class="inl">GEMINI_API_KEY</code>, or no documents supplied. Check the server terminal for the error.</td></tr>
+      <tr><td><code class="inl">Port 8000 already in use</code></td>
+          <td>Run on another port: <code class="inl">uvicorn app.main:app --reload --port 8010</code></td></tr>
+      <tr><td><code class="inl">ModuleNotFoundError</code></td>
+          <td>Dependencies didn't install, or the venv isn't active. Redo step 4.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 12 -->
+<section id="report" class="step">
+  <div class="step-head"><span class="num">12</span><h2>What to report back</h2></div>
+  <p>If anything fails, send these four things and it can be fixed quickly:</p>
+  <ol>
+    <li><b>Which step number</b> failed.</li>
+    <li><b>The full error text</b> from the terminal (the last ~20 lines).</li>
+    <li><b>Test output</b> — especially any <code class="inl">FAILED</code> or <code class="inl">ERROR</code> lines:
+      <div class="code"><pre>uv run python -m unittest discover -s tests 2&gt;&amp;1 | more</pre></div>
+    </li>
+    <li><b>Your versions:</b>
+      <div class="code"><pre>python --version
+uv --version
+psql --version</pre></div>
+    </li>
+  </ol>
+  <div class="note err">
+    <b>Before sharing anything</b>
+    Never send your <code class="inl">.env</code>, your <code class="inl">GEMINI_API_KEY</code>,
+    your database password, or any access token. Redact them from logs first.
+  </div>
+</section>
+
+<h2>Quick reference</h2>
+<table>
+  <thead><tr><th>Task</th><th>Command <span class="muted">(run in <code class="inl">backend/</code>)</span></th></tr></thead>
+  <tbody>
+    <tr><td>Install</td><td><code class="inl">uv lock &amp;&amp; uv sync --dev</code></td></tr>
+    <tr><td>Migrate</td><td><code class="inl">uv run alembic upgrade head</code></td></tr>
+    <tr><td>Test</td><td><code class="inl">uv run python -m unittest discover -s tests -v</code></td></tr>
+    <tr><td>Run</td><td><code class="inl">uv run uvicorn app.main:app --reload</code></td></tr>
+    <tr><td>Lint</td><td><code class="inl">uv run ruff check .</code></td></tr>
+    <tr><td>Types</td><td><code class="inl">uv run mypy</code></td></tr>
+    <tr><td>New migration</td><td><code class="inl">uv run alembic revision --autogenerate -m "describe"</code></td></tr>
+  </tbody>
+</table>
+
+<footer>
+  AIOS — AI Enterprise Operating System<br>
+  See <b>README.md</b> for architecture and <b>ROADMAP.md</b> for what's built and what's next.
+</footer>
+
+</div>
+
+<script>
+// Copy-to-clipboard buttons
+document.querySelectorAll('.code').forEach(block => {
+  const btn = document.createElement('button');
+  btn.className = 'copy';
+  btn.type = 'button';
+  btn.textContent = 'Copy';
+  btn.addEventListener('click', async () => {
+    // Strip trailing "# comment" helper lines so pasted commands just run.
+    const text = block.querySelector('pre').innerText
+      .split('\n').filter(l => !l.trim().startsWith('#')).join('\n').trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Copied'; btn.classList.add('done');
+    } catch {
+      btn.textContent = 'Select manually';
+    }
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1800);
+  });
+  block.appendChild(btn);
+});
+
+// Persist checklist progress
+document.querySelectorAll('.check input').forEach(box => {
+  const key = 'aios_setup_' + box.id;
+  box.checked = localStorage.getItem(key) === '1';
+  box.addEventListener('change', () => localStorage.setItem(key, box.checked ? '1' : '0'));
+});
+</script>
+</body>
+</html>
