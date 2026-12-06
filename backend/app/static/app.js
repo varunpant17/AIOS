@@ -22,7 +22,9 @@
   ];
 
   const $ = (id) => document.getElementById(id);
-  const state = { token: null, sessionId: null, poll: null, sessions: [], format: "markdown" };
+  const state = {
+    token: null, sessionId: null, poll: null, sessions: [], format: "markdown", reportContent: "",
+  };
 
   /* ---------------- utilities ---------------- */
 
@@ -80,14 +82,31 @@
   function renderMarkdown(src) {
     const lines = String(src || "").split("\n");
     let html = "";
-    let inList = false;
+    let list = null; // "ul" | "ol" | null
     let inCode = false;
+    let table = null; // array of row-cell arrays
 
-    const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+    const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+    const isTableRow = (line) => line.startsWith("|") && line.endsWith("|") && line.length > 1;
+    const cells = (line) => line.slice(1, -1).split("|").map((cell) => cell.trim());
+    const isDivider = (row) => row.every((cell) => /^:?-{3,}:?$/.test(cell));
+    const flushTable = () => {
+      if (!table) return;
+      const [head, ...rest] = table;
+      const body = rest.length && isDivider(rest[0]) ? rest.slice(1) : rest;
+      html += '<div class="table-wrap"><table><thead><tr>' +
+        head.map((c) => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        body.map((row) => "<tr>" + row.map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") +
+        "</tbody></table></div>";
+      table = null;
+    };
+    const openList = (kind) => {
+      if (list !== kind) { closeList(); html += `<${kind}>`; list = kind; }
+    };
 
     for (const raw of lines) {
       if (raw.trim().startsWith("```")) {
-        closeList();
+        closeList(); flushTable();
         html += inCode ? "</code></pre>" : "<pre><code>";
         inCode = !inCode;
         continue;
@@ -95,24 +114,37 @@
       if (inCode) { html += escapeHtml(raw) + "\n"; continue; }
 
       const line = raw.trim();
+      if (isTableRow(line)) {
+        closeList();
+        (table = table || []).push(cells(line));
+        continue;
+      }
+      flushTable();
       if (!line) { closeList(); continue; }
 
-      const heading = line.match(/^(#{1,4})\s+(.*)$/);
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { closeList(); html += "<hr>"; continue; }
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
       if (heading) {
         closeList();
         const level = heading[1].length;
         html += `<h${level}>${inline(heading[2])}</h${level}>`;
         continue;
       }
-      if (/^[-*]\s+/.test(line)) {
-        if (!inList) { html += "<ul>"; inList = true; }
-        html += `<li>${inline(line.replace(/^[-*]\s+/, ""))}</li>`;
+      if (/^[-*+]\s+/.test(line)) {
+        openList("ul");
+        html += `<li>${inline(line.replace(/^[-*+]\s+/, ""))}</li>`;
+        continue;
+      }
+      if (/^\d+[.)]\s+/.test(line)) {
+        openList("ol");
+        html += `<li>${inline(line.replace(/^\d+[.)]\s+/, ""))}</li>`;
         continue;
       }
       closeList();
       html += `<p>${inline(line)}</p>`;
     }
     closeList();
+    flushTable();
     if (inCode) html += "</code></pre>";
     return html;
   }
@@ -439,6 +471,7 @@
     const body = $("report-body");
     const toolbar = $("report-toolbar");
     const report = session.report;
+    state.reportContent = report ? report.content : "";
 
     if (!report) {
       toolbar.classList.add("hidden");
@@ -702,7 +735,8 @@
     });
 
     $("copy-btn").addEventListener("click", async () => {
-      const text = $("report-body").innerText;
+      // The original report (Markdown/HTML/JSON source), not the rendered page text.
+      const text = state.reportContent || $("report-body").innerText;
       try {
         await navigator.clipboard.writeText(text);
         toast("Report copied.");
@@ -714,7 +748,8 @@
     $("download-btn").addEventListener("click", () => {
       const format = state.format;
       const extension = format === "html" ? "html" : format === "json" ? "json" : "md";
-      const blob = new Blob([$("report-body").innerText], { type: "text/plain" });
+      const mime = { html: "text/html", json: "application/json" }[format] || "text/markdown";
+      const blob = new Blob([state.reportContent], { type: `${mime};charset=utf-8` });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;

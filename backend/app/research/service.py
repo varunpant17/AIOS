@@ -13,6 +13,7 @@ import re
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime
+from threading import Event
 
 from pydantic import BaseModel
 
@@ -116,6 +117,7 @@ class ResearchService:
         self._executor = ThreadPoolExecutor(
             max_workers=max_workers, thread_name_prefix="research"
         )
+        self._stopping = Event()
 
     # -- public API ---------------------------------------------------------
 
@@ -167,6 +169,13 @@ class ResearchService:
         return self._store.get(session_id)
 
     def shutdown(self) -> None:
+        """Stop accepting work and make running pipelines stop at their next step.
+
+        Worker threads cannot be killed, and Python waits for them before the
+        process exits, so a running pipeline must notice the stop itself.
+        Interrupted sessions are marked failed at the next startup.
+        """
+        self._stopping.set()
         self._executor.shutdown(wait=False, cancel_futures=True)
 
     # -- pipeline -----------------------------------------------------------
@@ -197,6 +206,7 @@ class ResearchService:
             # attempt is weak, instead of only flagging it.
             if self._should_rerun(session, profile):
                 session.record("rerun", "started", "quality below threshold")
+                self._save(session)
                 evidence, citation_block = self._retrieve(
                     session, sources, retriever, profile, widen=True
                 )
@@ -236,6 +246,8 @@ class ResearchService:
         independently, so re-check the stored status before every write to avoid
         overwriting a cancellation (lost update).
         """
+        if self._stopping.is_set():  # server shutting down: stop at this step
+            raise _SessionCancelled(session.session_id)
         try:
             current = self._store.get(session.session_id)
         except ResearchSessionNotFoundError:  # deleted mid-run: stop quietly
@@ -262,6 +274,7 @@ class ResearchService:
         """Coordinator: interpret the request into concrete sub-questions."""
         session.status = ResearchStatus.PLANNING
         session.record("understand", "started")
+        self._save(session)
         prompt = (
             f"Research request: {session.brief.question}\n"
             f"Topic: {session.brief.topic}\n"
@@ -296,6 +309,7 @@ class ResearchService:
 
     def _plan(self, session: ResearchSession) -> None:
         session.record("plan", "started")
+        self._save(session)
         specs = [
             PlanStepSpec(description=description, action=action)
             for description, action in _RESEARCH_STEPS
@@ -313,6 +327,7 @@ class ResearchService:
     ) -> list[Source]:
         session.status = ResearchStatus.RESEARCHING
         session.record("gather", "started")
+        self._save(session)
         sources: list[Source] = []
         for doc in documents:
             if not doc.content.strip():
@@ -354,6 +369,7 @@ class ResearchService:
     ) -> tuple[list[Evidence], str]:
         session.status = ResearchStatus.ANALYZING
         session.record("retrieve", "started")
+        self._save(session)
         source_by_id = {source.source_id: source for source in session.sources}
         top_k = min(profile.top_k, max(1, session.brief.max_sources))
         if widen:
@@ -400,6 +416,7 @@ class ResearchService:
     ) -> str:
         """Researcher: pull the relevant facts out of the gathered evidence."""
         session.record("extract", "started")
+        self._save(session)
         if not session.evidence:
             session.record("extract", "skipped", "no evidence")
             return ""
@@ -474,6 +491,7 @@ class ResearchService:
     def _review(self, session: ResearchSession, analysis: str, citation_block: str) -> str:
         session.status = ResearchStatus.REVIEWING
         session.record("review", "started")
+        self._save(session)
         prompt = (
             f"Research question: {session.brief.question}\n\n"
             f"Evidence:\n{citation_block}\n\n"
@@ -504,6 +522,7 @@ class ResearchService:
     ) -> None:
         session.status = ResearchStatus.SYNTHESIZING
         session.record("synthesize", "started")
+        self._save(session)
         guidance = profile.guidance if profile is not None else ""
         prompt = (
             f"Research question: {session.brief.question}\n\n"
@@ -558,6 +577,7 @@ class ResearchService:
         otherwise-successful report, so every step here is non-fatal.
         """
         session.record("assess", "started")
+        self._save(session)
         try:
             conflicts = detect_conflicts(session.evidence)
             session.conflicts = [c.model_dump(mode="json") for c in conflicts]

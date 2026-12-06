@@ -204,6 +204,14 @@ label { font-size: 12.5px; color: var(--muted); display: block; margin-bottom: 4
   background: var(--surface-2); padding: 13px; border-radius: 8px; overflow-x: auto;
 }
 .report pre code { background: none; padding: 0; }
+.report h4, .report h5, .report h6 { margin: 14px 0 6px; font-size: 14.5px; }
+.report hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.report .table-wrap { overflow-x: auto; margin: 12px 0; }
+.report table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.report th, .report td {
+  border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top;
+}
+.report th { background: var(--surface-2); font-weight: 600; }
 
 /* ---------- Cards / lists ---------- */
 .card {

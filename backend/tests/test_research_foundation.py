@@ -203,3 +203,27 @@ class AgentFailureDetailTests(unittest.TestCase):
         message = str(caught.exception)
         self.assertIn("LLMProviderUnavailableError", message)
         self.assertIn("HTTP 503", message)
+
+
+class ShutdownTests(unittest.TestCase):
+    def test_running_pipeline_stops_at_next_step_after_shutdown(self):
+        from app.research.factory import build_research_service
+
+        holder: dict = {}
+
+        class _ShutdownOnFirstCall(_FakeProvider):
+            def generate(self, request: LLMRequest) -> LLMResponse:
+                holder["service"].shutdown()
+                return super().generate(request)
+
+        service = build_research_service(
+            llm_manager=LLMManager(provider=_ShutdownOnFirstCall())
+        )
+        holder["service"] = service
+        session = service.submit(
+            build_brief("What does the document say?"),
+            documents=[InputDocument(title="d", content="Some content.")],
+            wait=True,
+        )
+        self.assertFalse(session.is_terminal)  # stopped, left for startup recovery
+        self.assertNotIn("finalize", [event.stage for event in session.progress])

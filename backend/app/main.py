@@ -94,6 +94,11 @@ def create_app(
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        path = request.url.path
+        if path == "/" or path.startswith("/static/"):
+            # Revalidate the UI on every load (cheap 304s via ETag) so a page
+            # refresh never runs a stale copy of the app after an update.
+            response.headers.setdefault("Cache-Control", "no-cache")
         if production:
             response.headers.setdefault(
                 "Strict-Transport-Security",

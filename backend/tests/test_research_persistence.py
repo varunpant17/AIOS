@@ -257,6 +257,31 @@ class ResearchApiTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/v1/research/{session_id}").status_code, 204)
         self.assertEqual(self.client.get(f"/api/v1/research/{session_id}").status_code, 404)
 
+    def test_ui_is_revalidated_on_every_load(self):
+        for path in ("/", "/static/app.js"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).headers.get("cache-control"), "no-cache")
+        self.assertIsNone(self.client.get("/health/live").headers.get("cache-control"))
+
+    def test_progress_is_visible_while_the_first_step_runs(self):
+        seen: list[str] = []
+        service = self.service
+
+        class _Spy(_EchoProvider):
+            def generate(inner, request: LLMRequest) -> LLMResponse:
+                if not seen:  # first LLM call: the coordinator step
+                    session = service.list_sessions()[0]
+                    seen.append(session.status.value)
+                    seen.extend(f"{e.stage}:{e.status}" for e in session.progress)
+                return super().generate(request)
+
+        self.service = build_research_service(llm_manager=LLMManager(provider=_Spy()))
+        self.addCleanup(self.service.shutdown)
+        service = self.service
+        self._start()
+        self.assertEqual(seen[0], "planning")
+        self.assertIn("understand:started", seen)
+
     def test_upload_extracts_text_and_rejects_bad_files(self):
         ok = self.client.post(
             "/api/v1/research/extract",
