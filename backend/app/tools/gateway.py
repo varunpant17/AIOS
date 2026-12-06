@@ -1,9 +1,11 @@
 import json
+import threading
 from time import perf_counter
 from typing import Any
 
 from pydantic import BaseModel
 
+from app.tools.base_tool import BaseTool
 from app.tools.exceptions import (
     ToolInputValidationError,
     ToolInvocationError,
@@ -26,13 +28,17 @@ class ToolGateway:
         policy: ToolPolicy,
         *,
         max_invocations_per_execution: int = 10,
+        timeout_seconds: float | None = None,
         observability: Observability | None = None,
     ) -> None:
         if max_invocations_per_execution < 1:
             raise ValueError("max_invocations_per_execution must be positive")
+        if timeout_seconds is not None and timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive when set")
         self._registry = registry
         self._policy = policy
         self._max_invocations = max_invocations_per_execution
+        self._timeout_seconds = timeout_seconds
         self._observability = observability
 
     def invoke(
@@ -157,7 +163,7 @@ class ToolGateway:
             )
 
         try:
-            output = tool.execute(validated_arguments, context)
+            output = self._execute_bounded(tool, validated_arguments, context)
             safe_output = self._json_safe(output)
         except ToolInvocationError as exc:
             return ToolResult.failed(
@@ -177,6 +183,44 @@ class ToolGateway:
             safe_output,
             metadata={"duration_ms": self._duration_ms(started)},
         )
+
+    def _execute_bounded(
+        self,
+        tool: BaseTool,
+        arguments: BaseModel,
+        context: ToolExecutionContext,
+    ) -> Any:
+        """Execute a tool, enforcing a wall-clock timeout when configured.
+
+        Python cannot forcibly kill a thread, so a timed-out tool keeps running
+        in a daemon thread; the caller is released and the interpreter can still
+        exit. Tools performing long blocking work should also honour their own
+        cancellation.
+        """
+        if self._timeout_seconds is None:
+            return tool.execute(arguments, context)
+
+        outcome: dict[str, Any] = {}
+
+        def runner() -> None:
+            try:
+                outcome["value"] = tool.execute(arguments, context)
+            except BaseException as exc:  # relayed to the calling thread
+                outcome["error"] = exc
+
+        worker = threading.Thread(
+            target=runner, name=f"tool-{tool.name}", daemon=True
+        )
+        worker.start()
+        worker.join(self._timeout_seconds)
+        if worker.is_alive():
+            raise ToolInvocationError(
+                ToolErrorCode.TIMEOUT,
+                f"Tool execution exceeded {self._timeout_seconds:g}s.",
+            )
+        if "error" in outcome:
+            raise outcome["error"]
+        return outcome.get("value")
 
     @staticmethod
     def _json_safe(value: Any) -> Any:

@@ -7,6 +7,7 @@ from app.llm.exceptions import (
     LLMAuthenticationError,
     LLMConfigurationError,
     LLMInvalidRequestError,
+    LLMModelNotFoundError,
     LLMProviderResponseError,
     LLMProviderUnavailableError,
     LLMRateLimitError,
@@ -107,15 +108,25 @@ class GeminiProvider(LLMProvider):
 
     @staticmethod
     def _normalize_api_error(exc: errors.APIError):
+        # Messages are fixed strings plus the HTTP status, so they are safe to
+        # log: they never echo prompt content or provider-supplied text.
         code = getattr(exc, "code", None)
         if code in (401, 403):
-            return LLMAuthenticationError("Gemini rejected the configured credentials.")
+            return LLMAuthenticationError(
+                f"Gemini rejected the configured credentials (HTTP {code})."
+            )
         if code == 400:
-            return LLMInvalidRequestError("Gemini rejected the generation request.")
+            return LLMInvalidRequestError("Gemini rejected the generation request (HTTP 400).")
+        if code == 404:
+            return LLMModelNotFoundError(
+                "Gemini model was not found or has been retired (HTTP 404)."
+            )
         if code == 429:
-            return LLMRateLimitError("Gemini rate limit exceeded.")
+            return LLMRateLimitError("Gemini rate limit exceeded (HTTP 429).")
         if code == 504:
-            return LLMTimeoutError("Gemini request timed out.")
+            return LLMTimeoutError("Gemini request timed out (HTTP 504).")
         if code is not None and code >= 500:
-            return LLMProviderUnavailableError("Gemini is temporarily unavailable.")
-        return LLMProviderResponseError("Gemini returned an API error.")
+            return LLMProviderUnavailableError(
+                f"Gemini is temporarily unavailable or overloaded (HTTP {code})."
+            )
+        return LLMProviderResponseError(f"Gemini returned an API error (HTTP {code}).")

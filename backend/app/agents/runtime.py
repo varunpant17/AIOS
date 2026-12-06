@@ -115,6 +115,9 @@ class AgentRuntime:
                 AgentLLMError("Agent LLM request failed."),
                 error_code="llm_error",
                 cause=exc,
+                # LLM errors carry normalized provider messages (no prompt or
+                # response content), so they are safe to surface.
+                cause_message=str(exc) or None,
                 run_id=run_id,
             )
         except Exception as exc:
@@ -164,6 +167,7 @@ class AgentRuntime:
         *,
         error_code: str,
         cause: Exception | None = None,
+        cause_message: str | None = None,
         run_id: str | None = None,
     ) -> AgentResult:
         state.transition(AgentExecutionStatus.FAILED)
@@ -172,6 +176,7 @@ class AgentRuntime:
             message=str(error),
             exception_type=type(error).__name__,
             cause_type=type(cause).__name__ if cause is not None else None,
+            cause_message=cause_message,
         )
         self._emit(state, AgentEventType.EXECUTION_FAILED)
         safe_emit(

@@ -14,6 +14,10 @@ class LLMInvalidRequestError(LLMError):
     pass
 
 
+class LLMModelNotFoundError(LLMInvalidRequestError):
+    """The requested model does not exist or was retired by the provider."""
+
+
 class LLMProviderUnavailableError(LLMError):
     pass
 

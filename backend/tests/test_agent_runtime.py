@@ -112,6 +112,7 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(result.error.code, "llm_error")
         self.assertEqual(result.error.exception_type, "AgentLLMError")
         self.assertEqual(result.error.cause_type, "LLMInvalidRequestError")
+        self.assertEqual(result.error.cause_message, "bad request")
         self.assertEqual(state.status, AgentExecutionStatus.FAILED)
         self.assertEqual(state.error, result.error)
         self.assertEqual(state.events[-1].type, AgentEventType.EXECUTION_FAILED)
@@ -124,6 +125,7 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(result.status, AgentExecutionStatus.FAILED)
         self.assertEqual(result.error.code, "execution_failed")
         self.assertEqual(result.error.message, "Agent execution failed.")
+        self.assertIsNone(result.error.cause_message)
 
     def test_empty_input_and_duplicate_execution_id_are_rejected(self):
         with self.assertRaises(AgentInputError):

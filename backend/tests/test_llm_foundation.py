@@ -147,6 +147,25 @@ class LLMFoundationTests(unittest.TestCase):
                 with self.assertRaises(expected):
                     GeminiProvider(client=client).generate(self.request)
 
+    def test_overload_and_retired_model_errors_are_descriptive_and_safe(self):
+        from google.genai.errors import APIError
+
+        from app.llm.exceptions import LLMModelNotFoundError, LLMProviderUnavailableError
+
+        for code, expected in (
+            (503, LLMProviderUnavailableError),
+            (404, LLMModelNotFoundError),
+        ):
+            client = Mock()
+            client.models.generate_content.side_effect = APIError(
+                code, {"message": "provider detail"}
+            )
+            with self.subTest(code=code):
+                with self.assertRaises(expected) as caught:
+                    GeminiProvider(client=client).generate(self.request)
+                self.assertIn(f"HTTP {code}", str(caught.exception))
+                self.assertNotIn("provider detail", str(caught.exception))
+
     def test_missing_key_fails_only_when_gemini_is_constructed(self):
         registry = create_provider_registry(make_test_settings(GEMINI_API_KEY=None))
         with self.assertRaises(LLMConfigurationError):

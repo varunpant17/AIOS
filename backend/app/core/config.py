@@ -20,7 +20,12 @@ class Settings(BaseSettings):
     TRUSTED_HOSTS: list[str] = Field(default_factory=list)
 
     GEMINI_API_KEY: str | None = Field(default=None, repr=False)
-    DEFAULT_LLM_MODEL: str = "gemini-2.5-flash"
+    DEFAULT_LLM_MODEL: str = "gemini-flash-latest"
+    # Tried in order when the requested model is overloaded, rate limited,
+    # timing out, or retired. Duplicates of the requested model are skipped.
+    FALLBACK_LLM_MODELS: list[str] = Field(
+        default_factory=lambda: ["gemini-flash-latest"]
+    )
     DEFAULT_LLM_PROVIDER: str = "google"
 
     model_config = SettingsConfigDict(

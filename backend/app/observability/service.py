@@ -3,6 +3,7 @@ from threading import RLock
 from typing import Any
 
 from app.observability.interfaces import EventSink
+from app.observability.redaction import redact_metadata
 from app.observability.types import (
     EventError,
     EventType,
@@ -27,10 +28,11 @@ class ObservabilityService:
         return self._sink
 
     def start_run(self, metadata: dict[str, Any] | None = None) -> RunContext:
-        context = RunContext(metadata=metadata or {})
+        safe = redact_metadata(metadata) or {}
+        context = RunContext(metadata=safe)
         with self._lock:
             while context.run_id in self._runs:
-                context = RunContext(metadata=metadata or {})
+                context = RunContext(metadata=safe)
             self._runs[context.run_id] = RunState(context)
         return context
 
@@ -71,7 +73,7 @@ class ObservabilityService:
                 run_id=run_id,
                 event_type=event_type,
                 component=component,
-                metadata=metadata or {},
+                metadata=redact_metadata(metadata) or {},
                 duration_ms=duration_ms,
                 error=self._event_error(error),
             )

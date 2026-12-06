@@ -61,6 +61,8 @@ class AgentErrorInfo(ImmutableDomainModel):
     message: str
     exception_type: str
     cause_type: str | None = None
+    #: Safe, normalized detail from the underlying cause (LLM errors only).
+    cause_message: str | None = None
 
 
 class AgentEventType(StrEnum):
