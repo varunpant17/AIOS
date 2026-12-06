@@ -79,3 +79,7 @@ temp/
 # ==========================
 # Keep this tracked if using uv to pin Python
 # .python-version
+# ==========================
+# Local research report exports (never commit)
+# ==========================
+outputs/
